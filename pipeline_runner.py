@@ -85,7 +85,7 @@ def run_unreal_headless(unreal_jobs_dir: str, unreal_output_dir: str, job_tracke
     if process.stdout:
         for line in process.stdout:
             if any(k in line for k in keywords):
-                print(line.rstrip())
+                print(line.strip())
 
     process.wait()
 
