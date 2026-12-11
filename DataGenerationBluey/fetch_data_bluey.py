@@ -9,13 +9,23 @@ and saves them to the specified JSON file.
 
 import json
 import requests
+import re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from DataFetch.call_api import get_senses
+from DataFetch.trim_fbx import parse_timestamp
 from DataGenerationBluey.job_tracker import update_job, populate_job_tracker
 
 API_URL = "https://signcollect.nl/blendBaking/api.php"
+
+TIMESTAMP_RE = re.compile(
+    r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})"
+)
+
+def _to_ms(h: str, m: str, s: str, ms: str) -> int:
+    return ((int(h) * 3600 + int(m) * 60 + int(s)) * 1000) + int(ms)
+
 
 def fetch_gloss_variants_mapping(output_filename: str | Path) -> Path:
     """
@@ -125,6 +135,26 @@ def _fetch_and_clean_srt(srt_url: str) -> list[str] | None:
         response = requests.get(srt_url)
         if response.status_code != 200:
             return None
+        
+        response.encoding = "utf-8"
+        blocks = re.split(r"\r?\n\r?\n+", response.text.strip())
+        parsed_entries = []
+
+        for block in blocks:
+            lines = [line.strip() for line in block.splitlines() if line.strip()]
+            if len(lines) < 3:
+                continue
+
+            match = TIMESTAMP_RE.match(lines[1])
+            if not match:
+                continue
+
+            start_ms = _to_ms(*match.groups()[:4])
+            end_ms = _to_ms(*match.groups()[4:])
+            text_lines = lines[2:]
+            parsed_entries.append((start_ms, end_ms, text_lines))
+
+        parsed_entries.sort(key=lambda entry: (entry[0], entry[1]))
 
         clean_lines = []
         for line in response.text.splitlines():
@@ -190,8 +220,12 @@ def fetch_batch_sentences(job_tracker_output: str | Path, limit: int) -> Path:
         if not gvg_clean_lines:
             print(f"Warning: Failed to process GVG SRT for sentence ID {sentence.get('id')}. Skipping.")
             continue
-
-        original_glosses = [g.get("gloss") for g in sentence.get("glosses", [])]
+        
+        sorted_glosses = sorted(
+            sentence.get("glosses", []),
+            key=lambda g: parse_timestamp(g.get("start", 0))
+        )
+        original_glosses = [g.get("gloss") for g in sorted_glosses]
 
         # Update the job tracker to mark this base_id as LLM_READY
         update_job(

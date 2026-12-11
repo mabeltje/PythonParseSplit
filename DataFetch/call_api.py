@@ -1,7 +1,13 @@
 import os
+import re
 import requests
 
 API_URL = "https://signcollect.nl/blendBaking/api.php"
+
+TIMESTAMP_RE = re.compile(
+    r"(\d{2}):(\d{2}):(\d{2}),(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2}),(\d{3})"
+)
+
 
 def get_senses(gloss):
     """
@@ -48,15 +54,57 @@ def download_batch(codes, output_dir):
         with open(fbx_path, 'wb') as f:
             f.write(fbx_data)
 
-        # Download SRT file
+        # Download and sort SRT file
         srt_name = srt_url.split('/')[-1]
         srt_path = os.path.join(output_dir, srt_name)
 
-        srt_data = requests.get(srt_url).content
-        with open(srt_path, 'wb') as f:
-            f.write(srt_data)
+        raw_srt = requests.get(srt_url).content.decode("utf-8")
+        sorted_srt, index_map = sort_srt_content(raw_srt)
+
+        with open(srt_path, 'w', encoding='utf-8') as f:
+            f.write(sorted_srt)
 
         print(f"Successfully saved {base} -> {output_dir}")
+   
+  
+def _to_ms(h: str, m: str, s: str, ms: str) -> int:
+    return ((int(h) * 3600 + int(m) * 60 + int(s)) * 1000) + int(ms)
+
+def sort_srt_content(srt_content: str) -> tuple[str, dict[int, int]]:
+    """
+    Sorts SRT entries chronologically, re-indexes them 1..N, and returns
+    (sorted_srt_text, {old_0based_index: new_0based_index}).
+    """
+    blocks = re.split(r"\r?\n\r?\n+", srt_content.strip())
+    entries = []
+
+    for old_idx, block in enumerate(blocks):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if len(lines) < 3:
+            continue
+        match = TIMESTAMP_RE.match(lines[1])
+        if not match:
+            continue
+
+        start_ms = _to_ms(*match.groups()[:4])
+        end_ms = _to_ms(*match.groups()[4:])
+        entries.append({
+            "old_idx": old_idx,
+            "start_ms": start_ms,
+            "end_ms": end_ms,
+            "timestamp": lines[1],
+            "text": "\n".join(lines[2:]),
+        })
+
+    entries.sort(key=lambda e: (e["start_ms"], e["end_ms"]))
+
+    index_map = {}
+    formatted_blocks = []
+    for new_idx, entry in enumerate(entries):
+        index_map[entry["old_idx"]] = new_idx
+        formatted_blocks.append(f"{new_idx + 1}\n{entry['timestamp']}\n{entry['text']}")
+
+    return "\n\n".join(formatted_blocks) + "\n", index_map     
 
 
 def download_single_gloss(gloss, base_gloss, output_dir):
