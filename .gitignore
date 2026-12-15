@@ -221,7 +221,10 @@ __marimo__/
 
 Animations
 DataFetch/jobs/
-jobs
+jobs/unreal_out
+jobs/unreal_ready
+jobs/intermediate/all_glosses.json
+jobs/intermediate/base_variants_map.json
 
 DataGenerationBluey/all_glosses.json
 DataGenerationBluey/all_sentences.json
