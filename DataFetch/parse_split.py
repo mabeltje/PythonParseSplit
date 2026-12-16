@@ -9,7 +9,7 @@ trimming the FBX files, and organizing the deliverables into the specified outpu
 
 from DataFetch.trim_fbx import trim_fbx_file
 from DataFetch.call_api import download_single_gloss, download_batch
-from DataGenerationBluey.job_tracker import update_job
+from DataGenerationBluey.job_tracker import update_job, update_take
 
 def run_parse_split(glosses_variants_map: str | Path, job_tracker_file: str | Path, unreal_ready_dir: str | Path, limit: int) -> Path:
     """
@@ -79,6 +79,7 @@ def run_parse_split(glosses_variants_map: str | Path, job_tracker_file: str | Pa
                 # TODO: mark error in job tracker for this gloss, this means that the LLM generated a gloss that is not in the variants mapping, which is an error
                 print(f"Gloss '{gloss}' not found in variants mapping. Skipping.")
                 continue
+            
 
             # Check if the trimmed FBX already exists to avoid redundant processing
             out_path = trimmed_fbx_dir / f"{gloss}_TRIMMED.fbx"
@@ -87,6 +88,17 @@ def run_parse_split(glosses_variants_map: str | Path, job_tracker_file: str | Pa
                 continue
 
             item = download_single_gloss(gloss, base_gloss, output_dir=str(anim_folder))
+            
+            # Not yet tested
+            # update_take(
+            #     tracker_path=job_tracker_file,
+            #     base_id=original_animation,
+            #     gloss_index=sub["index"],
+            #     label=gloss,
+            #     donor_vicon_file_id=item["sourceViconFileId"],  # adjust key to match download_single_gloss return dict
+            #     donor_cue_index=item["cueIndex"],
+            #     status_update="UNREAL_READY",
+            # )
         
             if not item:
                 print(f"Failed to download gloss '{gloss}'")

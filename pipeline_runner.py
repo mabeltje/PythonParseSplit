@@ -6,7 +6,7 @@ import subprocess
 from DataFetch.parse_split import run_parse_split
 from DataGenerationBluey.fetch_data_bluey import run_fetch_setup, run_fetch_sentences
 from DataGenerationBluey.generate_substitutions import generate_sentence_substitutions
-from DataGenerationBluey.job_tracker import populate_job_tracker, update_job
+from DataGenerationBluey.job_tracker import populate_job_tracker, update_job, update_take
 
 UE_CMD_PATH = "C:/Program Files/Epic Games/UE_5.7/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 UPROJECT_PATH = "C:/Users/visualisationLab/Documents/Unreal Projects/BlendingAutomation/BlendingAutomation.uproject"
@@ -95,6 +95,17 @@ def run_unreal_headless(unreal_jobs_dir: str, unreal_output_dir: str, job_tracke
         for job in unreal_ready_jobs:
             base_id = job.get("original_animation")
             update_job(job_tracker_file, base_id, status_update="UNREAL_DONE")
+            # update_take(
+            #     tracker_path=job_tracker_file,
+            #     base_id=base_id,
+            #     gloss_index=sub["index"],
+            #     label=sub["label"],
+            #     blend_method="CrossBlending",
+            #     status_update="DONE",
+            #     fbx_path=fbx_file,
+            #     gloss_srt_path=gloss_srt,
+            #     gvg_srt_path=gvg_srt,
+            # )
         print("\n[Unreal] Unreal process finished successfully!")
 
 

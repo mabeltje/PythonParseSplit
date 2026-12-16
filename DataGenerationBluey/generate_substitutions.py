@@ -63,7 +63,6 @@ def generate_sentence_substitutions(glosses_file: str | Path, job_tracker_file: 
     system_prompt = load_text(rules_path)
 
     # Read template and fill in variables
-    # TODO: pass this in as an argument to this function instead of hardcoding it``
     user_template = load_text(MODULE_DIR / "user_prompt.md")
 
     user_prompt = user_template.format(
