@@ -94,18 +94,10 @@ def run_unreal_headless(unreal_jobs_dir: str, unreal_output_dir: str, job_tracke
     else:
         for job in unreal_ready_jobs:
             base_id = job.get("original_animation")
+
+            # Update the job tracker to mark the job as "UNREAL_DONE"
             update_job(job_tracker_file, base_id, status_update="UNREAL_DONE")
-            # update_take(
-            #     tracker_path=job_tracker_file,
-            #     base_id=base_id,
-            #     gloss_index=sub["index"],
-            #     label=sub["label"],
-            #     blend_method="CrossBlending",
-            #     status_update="DONE",
-            #     fbx_path=fbx_file,
-            #     gloss_srt_path=gloss_srt,
-            #     gvg_srt_path=gvg_srt,
-            # )
+          
         print("\n[Unreal] Unreal process finished successfully!")
 
 

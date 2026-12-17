@@ -3,6 +3,8 @@ import sys
 import os
 import json
 
+from DataGenerationBluey.job_tracker import upload_take, update_job
+
 def log_header(text: str):
     unreal.log(f"[Headless Pipeline] {'=' * 70}")
     unreal.log(f"[Headless Pipeline]   {text}")
@@ -59,11 +61,20 @@ def main():
             donor_animation_path = os.path.join(trimmed_fbx_dir, f"{label}_TRIMMED.fbx")
             out_animation_path = os.path.join(output_dir, original_animation)
 
+            # TODO: check which path is generated in Unreal
+            out_animation_srt_path = None
+            out_animation_gvg_path = None
+
             result = unreal.BlendingAutomationBFL.process_animation_substitution(
                 level_sequence, original_animation_path, original_animation_srt_path, donor_animation_path, label, out_animation_path, index)
 
             if not result:
                 unreal.log_error(f"[Headless Pipeline] Failed to process substitution '{label}' for animation '{original_animation}'")
+
+            # Update job tracker and upload the take files
+            update_job(json_path, original_animation, status_update="UNREAL_DONE")
+            upload_take(original_animation, out_animation_path, out_animation_srt_path, out_animation_gvg_path)
+
 
     unreal.log("[Headless Pipeline] Unreal batch task complete. Exiting...")
     sys.exit(0)

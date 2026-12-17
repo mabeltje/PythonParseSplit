@@ -16,6 +16,7 @@ class BlendJobsClient:
         login.raise_for_status()
         self.write_headers = {"X-CSRF-Token": login.json()["csrfToken"]}
 
+
     def call(
         self,
         method: str,
@@ -39,6 +40,7 @@ class BlendJobsClient:
         response.raise_for_status()
         return None if response.status_code == 204 else response.json()
 
+
     def get_all_jobs_map(self) -> dict[int, dict]:
         """Fetches all existing jobs from the DB keyed by sourceViconFileId."""
         jobs_by_vicon_id: dict[int, dict] = {}
@@ -54,6 +56,7 @@ class BlendJobsClient:
             if after_id is None:
                 break
         return jobs_by_vicon_id
+
     
     def upload_take(
         self,
@@ -224,17 +227,17 @@ def update_job(
     if substitutions is not None:
         job["substitutions"] = substitutions
 
-    if sync_db:
-        client = get_db_client()
-        db_job_id = _sync_job_to_db(
-            client=client,
-            base_id=base_id,
-            job=job,
-            status_changed=bool(status_update),
-            input_changed=bool(input_data),
-            substitutions_changed=substitutions is not None,
-        )
-        job["db_job_id"] = db_job_id
+
+    client = get_db_client()
+    db_job_id = _sync_job_to_db(
+        client=client,
+        base_id=base_id,
+        job=job,
+        status_changed=bool(status_update),
+        input_changed=bool(input_data),
+        substitutions_changed=substitutions is not None,
+    )
+    job["db_job_id"] = db_job_id
 
     with open(tracker_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
